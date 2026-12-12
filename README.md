@@ -46,7 +46,13 @@ Manual: copy `skills/<name>/` into your agent's skills folder and install uv you
 uv run --script skills/pdf-read/tests/test_pdf_read.py
 ```
 
-CI runs the tests and both installers on Ubuntu, macOS and Windows (PowerShell 5.1 and 7); it is manual-trigger only (Actions → test → Run workflow).
+Real-world check (downloads 4 public PDFs, ~25 MB, sha256-pinned, never committed; derives a phone scan, rotated page and truncated file):
+
+```bash
+uv run --script skills/pdf-read/tests/corpus.py
+```
+
+CI runs the tests and both installers on Ubuntu, macOS and Windows (PowerShell 5.1 and 7), plus the real-world corpus; it is manual-trigger only (Actions → test → Run workflow).
 
 ## License
 

@@ -70,3 +70,16 @@ jobs:
         run: |
           curl -LsSf https://raw.githubusercontent.com/alfredwesterveld/agent-skills/main/install.sh | SKILLS_DIRS="$RUNNER_TEMP/remote" sh
           test -f "$RUNNER_TEMP/remote/pdf-read/scripts/pdf_read.py"
+
+  corpus:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --script skills/pdf-read/tests/corpus.py
+        env:
+          PYTHONUTF8: "1"

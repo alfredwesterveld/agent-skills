@@ -48,6 +48,16 @@ build(pdf, [
 ])
 locked = tmp / "locked.pdf"
 build(locked, [lambda c: c.drawString(72, H - 72, "secret text")], encrypt=pdfencrypt.StandardEncryption("pw", canPrint=1))
+def form_page(c):
+    c.drawString(72, H - 72, "Application form")
+    c.acroForm.textfield(name="f1_01", tooltip="Your first name", value="Jane Doe", x=72, y=H - 150, width=200, height=20)
+    c.acroForm.textfield(name="f1_02", tooltip="City", value="", x=72, y=H - 200, width=200, height=20)
+    c.acroForm.checkbox(name="c1", tooltip="I agree to the terms", checked=True, x=72, y=H - 250, size=16)
+    c.acroForm.checkbox(name="c2", tooltip="Send newsletter", checked=False, x=72, y=H - 280, size=16)
+form = tmp / "form.pdf"
+build(form, [form_page])
+hyph = tmp / "hyphen.pdf"
+build(hyph, [lambda c: (c.drawString(72, H - 72, "control\x02char test \x14 end"))])
 notpdf = tmp / "not.pdf"
 notpdf.write_text("hello")
 
@@ -95,6 +105,11 @@ r = run(locked, extra_env={"PDF_READ_PASSWORD": "pw"})
 check("secret text" in text_path(r.stdout).read_text(encoding="utf-8"), "PDF_READ_PASSWORD unlocks")
 r = run(notpdf, ok=False)
 check(r.returncode == 3 and "not a readable PDF" in r.stderr, "non-PDF -> clean error exit 3")
+fm = text_path(run(form).stdout).read_text(encoding="utf-8")
+check("- Your first name: Jane Doe" in fm and "- I agree to the terms:" in fm, "filled form fields listed")
+check("City" not in fm and "newsletter" not in fm, "empty/unchecked fields omitted")
+ht = text_path(run(hyph).stdout).read_text(encoding="utf-8")
+check(not any(ord(ch) < 32 and ch not in "\n\t" for ch in ht), "no control characters in text.md")
 check(not list(cache.glob("*.tmp-*")), "no temp dirs left behind")
 
 keep = tmp / "kept"

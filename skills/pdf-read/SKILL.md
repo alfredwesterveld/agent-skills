@@ -27,7 +27,7 @@ Exit 2 = bad arguments (`--pages`), exit 3 = encrypted or unreadable PDF; the me
 
 1. Run the command. `uv` not found → see "No uv".
 2. Big PDF (the `~tokens` figure is large, or more than ~20 pages) → do not load all of `text.md`: search it (`rg -n`), or rerun with `--pages` for the range you need.
-3. Read `text.md`. Each page starts with `## Page N`; images sit under their page.
+3. Read `text.md`. Each page starts with `## Page N`; images and filled-in form fields (`**Form fields (filled in):**`) sit under their page.
 4. Open an image (`images/p<page>-<n>.jpg|png`) only when the question is about it or the text points at it (figure, photo, signature). Repeated logos are stored once.
 5. Scanned pages have no usable text: read `pages/p<N>.png` with your image tool, **only the pages the question needs** (each render costs vision tokens). Never call a scan empty.
 6. Charts or diagrams drawn as vectors are not images: if a page's meaning is visual, rerun with `--render all --pages N`.
@@ -64,5 +64,7 @@ First try `~/.local/bin/uv` (Windows: `%USERPROFILE%\.local\bin\uv.exe`): a fres
 ## Limits
 
 - No OCR: scans come out as page images for a vision model, not as text.
-- Text order follows the PDF's content stream; multi-column layouts and tables can interleave. Check the page render if the order looks wrong.
+- Two-column papers read in the right order in tests; unusual layouts can still interleave. Check the page render if the order looks wrong.
+- Tables lose column alignment, and superscripts/subscripts are flattened (10^20 becomes `1020`). When exact numbers in a table matter, rerun with `--render all --pages N` and read the render.
+- Form fields: only filled-in values are listed (empty fields and unchecked boxes are left out).
 - Engine: PDFium (Google's PDF engine, via pypdfium2, Apache-2.0/BSD). Dependencies are pinned by date in the script header plus `pdf_read.py.lock`.
