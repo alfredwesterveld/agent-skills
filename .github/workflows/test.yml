@@ -14,3 +14,59 @@ jobs:
       - run: uv run --script skills/pdf-read/tests/test_pdf_read.py
         env:
           PYTHONUTF8: "1"
+
+  # Installers run WITHOUT setup-uv, so the uv bootstrap path is exercised too.
+  install-windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]   # Windows PowerShell 5.1 and PowerShell 7
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: install.ps1 from this checkout
+        run: |
+          $env:AGENT_SKILLS_SRC = "$PWD"
+          $env:SKILLS_DIRS = "$env:RUNNER_TEMP\local-a;$env:RUNNER_TEMP\local-b"
+          & .\install.ps1 pdf-read
+          if (-not (Test-Path "$env:RUNNER_TEMP\local-b\pdf-read\SKILL.md")) { throw "not installed" }
+          $bad = $false
+          try { & .\install.ps1 .. } catch { $bad = $true }
+          if (-not $bad) { throw "accepted .." }
+      - name: installed copy works
+        run: |
+          $env:Path = "$HOME\.local\bin;$env:Path"
+          uv run --script "$env:RUNNER_TEMP\local-a\pdf-read\tests\test_pdf_read.py"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: README one-liner from GitHub (published main)
+        run: |
+          $env:SKILLS_DIRS = "$env:RUNNER_TEMP\remote"
+          irm https://raw.githubusercontent.com/alfredwesterveld/agent-skills/main/install.ps1 | iex
+          if (-not (Test-Path "$env:RUNNER_TEMP\remote\pdf-read\scripts\pdf_read.py")) { throw "not installed" }
+
+  install-unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: install.sh from this checkout
+        run: |
+          AGENT_SKILLS_SRC="$PWD" SKILLS_DIRS="$RUNNER_TEMP/local a:$RUNNER_TEMP/local-b" sh install.sh pdf-read
+          test -f "$RUNNER_TEMP/local-b/pdf-read/SKILL.md"
+          if AGENT_SKILLS_SRC="$PWD" SKILLS_DIRS="$RUNNER_TEMP/x" sh install.sh ..; then echo "accepted .."; exit 1; fi
+      - name: installed copy works
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          uv run --script "$RUNNER_TEMP/local a/pdf-read/tests/test_pdf_read.py"
+      - name: README one-liner from GitHub (published main)
+        run: |
+          curl -LsSf https://raw.githubusercontent.com/alfredwesterveld/agent-skills/main/install.sh | SKILLS_DIRS="$RUNNER_TEMP/remote" sh
+          test -f "$RUNNER_TEMP/remote/pdf-read/scripts/pdf_read.py"

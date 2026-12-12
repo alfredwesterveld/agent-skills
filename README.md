@@ -10,7 +10,7 @@ Skills in the open [Agent Skills](https://agentskills.io) format (`SKILL.md` + s
 
 ## Install
 
-Installs into `~/.claude/skills` and `~/.agents/skills`, and installs [uv](https://docs.astral.sh/uv/) (one static binary, no admin, no Python needed) if it is missing.
+Installs into `~/.agents/skills` (read by Codex, Gemini CLI and other agents) and, if Claude Code is present, `~/.claude/skills`. Installs [uv](https://docs.astral.sh/uv/) (one static binary, no admin, no Python needed) if it is missing.
 
 macOS / Linux:
 
@@ -24,7 +24,19 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/alfredwesterveld/agent-skills/main/install.ps1 | iex
 ```
 
-One skill only: append `-s -- pdf-read` to the `sh` command. Other folders: set `SKILLS_DIRS` (space-separated on macOS/Linux, `;` on Windows).
+One skill only:
+
+```bash
+curl -LsSf https://raw.githubusercontent.com/alfredwesterveld/agent-skills/main/install.sh | sh -s -- pdf-read
+```
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/alfredwesterveld/agent-skills/main/install.ps1))) pdf-read
+```
+
+Options (environment variables): `SKILLS_DIRS` other target folders (`:`-separated on macOS/Linux, `;` on Windows) · `REF` a tag/commit instead of `main`.
+
+Prefer to read before you run? Download `install.sh` / `install.ps1`, inspect it, then run it locally.
 
 Manual: copy `skills/<name>/` into your agent's skills folder and install uv yourself (`brew install uv`, `winget install astral-sh.uv`, or the uv installer).
 
@@ -34,7 +46,7 @@ Manual: copy `skills/<name>/` into your agent's skills folder and install uv you
 uv run --script skills/pdf-read/tests/test_pdf_read.py
 ```
 
-CI runs the same test on Ubuntu, macOS and Windows; it is manual-trigger only (Actions → test → Run workflow).
+CI runs the tests and both installers on Ubuntu, macOS and Windows (PowerShell 5.1 and 7); it is manual-trigger only (Actions → test → Run workflow).
 
 ## License
 
